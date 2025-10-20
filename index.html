@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>POTTER HOSPITAL — Queue Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0e5ba0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5ba0'/%3E%3Cpath fill='white' d='M28 12h8v40h-8z'/%3E%3Cpath fill='white' d='M12 28h40v8H12z'/%3E%3C/svg%3E" />
+  <style>
+    :root{
+      --brand:#0e5ba0;
+      --brand-2:#0a3f6f;
+      --ok:#16a34a;
+      --warn:#f59e0b;
+      --danger:#dc2626;
+      --bg:#0b1220;
+      --card:#0f1a2b;
+      --muted:#8da2c0;
+      --text:#e8eef7;
+      --text-dim:#c9d6ea;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --glass: rgba(255,255,255,.06);
+    }
+    * { box-sizing: border-box; }
+    html, body { height:100%; }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 600px at 70% -20%, rgba(14,91,160,.25), transparent 60%),
+                  radial-gradient(900px 500px at -10% 20%, rgba(10,63,111,.25), transparent 60%),
+                  url('https://images.unsplash.com/photo-1586773860418-d37222d8fce3?q=80&w=1920&auto=format&fit=crop') center/cover no-repeat fixed;
+      background-color:#0a1323;
+    }
+    .overlay{ backdrop-filter: blur(6px); background: linear-gradient(180deg, rgba(7,12,22,.75), rgba(7,12,22,.85)); min-height:100vh; }
+    header{
+      position: sticky; top:0; z-index:5;
+      background: linear-gradient(180deg, rgba(14,91,160,.4), rgba(14,91,160,.15) 70%, transparent);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      backdrop-filter: blur(6px);
+    }
+    .container{ max-width:1100px; margin:0 auto; padding:18px 18px; }
+    .brand{
+      display:flex; gap:14px; align-items:center;
+    }
+    .logo{
+      width:44px; height:44px; border-radius:12px; background: var(--brand); display:grid; place-items:center;
+      box-shadow: var(--shadow);
+    }
+    .logo svg{ width:28px; height:28px; }
+    h1{ margin:0; font-weight:700; letter-spacing:.2px; }
+    .subtitle{ color: var(--text-dim); font-size:.95rem; margin-top:4px; }
+
+    nav.tabs{ margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; }
+    .tab{
+      padding:10px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.1);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      cursor:pointer; user-select:none;
+    }
+    .tab.active{ background: linear-gradient(180deg, rgba(14,91,160,.35), rgba(14,91,160,.15)); border-color: rgba(14,91,160,.6); }
+
+    .grid{ display:grid; grid-template-columns: 1.2fr .8fr; gap:16px; }
+    .stack{ display:grid; gap:16px; }
+    .card{
+      background: linear-gradient(180deg, var(--glass), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:16px; padding:16px; box-shadow: var(--shadow);
+    }
+    .card h3{ margin:0 0 10px; font-size:1.1rem; color:#eaf1fb; }
+    .muted{ color: var(--muted); font-size:.95rem; }
+    .stat{
+      display:flex; gap:14px; align-items:center; padding:12px 14px; border-radius:12px;
+      background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06);
+    }
+    .pill{ padding:6px 10px; border-radius:999px; font-size:.8rem; border:1px solid rgba(255,255,255,.15); }
+    .ok{ background: rgba(22,163,74,.15); border-color: rgba(22,163,74,.5); color:#a7f3d0; }
+    .warn{ background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.5); color:#fde68a; }
+    .danger{ background: rgba(220,38,38,.15); border-color: rgba(220,38,38,.5); color:#fecaca; }
+
+    .big-num{ font-size:2.6rem; font-weight:800; letter-spacing:.5px; }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+
+    .btn{
+      appearance:none; border:1px solid rgba(255,255,255,.15); color:white; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      padding:12px 16px; border-radius:12px; font-weight:600; cursor:pointer; transition:.15s transform;
+    }
+    .btn:hover{ transform: translateY(-1px); }
+    .btn:disabled{ opacity:.45; cursor:not-allowed; }
+    .btn-primary{ background: linear-gradient(180deg, #2a7acf, #1c5aa0); border-color:#1b5596; }
+    .btn-danger{ background: linear-gradient(180deg, #d43a3a, #a22727); border-color:#8e1e1e; }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .grow{ flex:1; }
+
+    .input{
+      background: rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); color: var(--text);
+      padding:12px 12px; border-radius:10px; width:100%;
+    }
+    table{ width:100%; border-collapse:collapse; }
+    th, td{ text-align:left; padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.08); }
+    th{ color:#cfe2ff; font-weight:700; font-size:.9rem; }
+    tbody tr:hover{ background: rgba(255,255,255,.03); }
+
+    .footer{
+      margin:30px auto 40px; text-align:center; color:var(--muted); font-size:.9rem;
+    }
+
+    .tabs-content > section{ display:none; }
+    .tabs-content > section.active{ display:block; }
+
+    .toast{
+      position:fixed; right:18px; bottom:18px; background:rgba(16,133,70,.95); color:white; padding:10px 14px; border-radius:10px; box-shadow: var(--shadow);
+      opacity:0; transform: translateY(10px); transition: .25s ease;
+    }
+    .toast.show{ opacity:1; transform: translateY(0); }
+
+    @media (max-width: 880px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="overlay">
+  <header>
+    <div class="container">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <!-- Plus logo -->
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="transparent"/>
+            <path d="M28 12h8v40h-8z" fill="white"/>
+            <path d="M12 28h40v8H12z" fill="white"/>
+          </svg>
+        </div>
+        <div>
+          <h1>POTTER HOSPITAL — Queue Dashboard</h1>
+          <div class="subtitle">Track waiting & servicing patients. Control calls and names. Powered by Google Sheet.</div>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+        <button class="tab" data-tab="waiting" role="tab">Waiting</button>
+        <button class="tab" data-tab="history" role="tab">History</button>
+        <button class="tab" data-tab="admin" role="tab">Admin</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container tabs-content">
+    <!-- Overview -->
+    <section id="overview" class="active">
+      <div class="grid">
+        <div class="stack">
+          <div class="card">
+            <h3>Now Servicing</h3>
+            <div id="servicingCard">
+              <div class="muted">No patient being serviced.</div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Controls</h3>
+            <div class="row" style="gap:12px;">
+              <button id="btnCall" class="btn btn-primary" style="font-size:1.05rem;">📢 Call Next Patient</button>
+              <button id="btnRefresh" class="btn">⟳ Refresh</button>
+              <span id="espStatus" class="pill warn">Checking device…</span>
+            </div>
+            <div class="muted" style="margin-top:10px;">
+              Last updated: <span id="lastUpdated">–</span> &nbsp;•&nbsp; Waiting: <span id="waitingCount">0</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Next in Line</h3>
+          <div id="nextList" class="stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Waiting -->
+    <section id="waiting">
+      <div class="card">
+        <h3>Waiting List (positions only)</h3>
+        <table aria-label="Waiting List">
+          <thead><tr><th style="width:140px;">Patient No.</th><th>Status</th></tr></thead>
+          <tbody id="waitingTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section id="history">
+      <div class="card">
+        <h3>Recently Serviced</h3>
+        <table aria-label="History">
+          <thead><tr>
+            <th>Time</th><th>Patient No.</th><th>Phone</th><th>Name</th>
+          </tr></thead>
+          <tbody id="historyTable">
+            <tr><td class="muted" colspan="4">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section id="admin">
+      <div class="card">
+        <h3>Reset Queue</h3>
+        <p class="muted">Clears the entire queue both on the device and in the sheet (keeps headers). Action cannot be undone.</p>
+        <button id="btnReset" class="btn btn-danger">🧹 Reset Queue</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">© <span id="year"></span> Potter Hospital. All rights reserved.</div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite">Saved.</div>
+
+<script>
+  // ====== CONFIG ======
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbyrSzzTO_k5-aCYd-a1gesEPoZtAUPlSTjVggUtWLVKN9MK71987PPBKaBMDRqvgkyfbw/exec";
+  const DEVICE_ID = "esp1";
+  const AUTO_REFRESH_MS = 3000; // 3s
+
+  // ====== UTIL: JSONP ======
+  function jsonp(params = {}) {
+    return new Promise((resolve) => {
+      const cb = "cb_" + Math.random().toString(36).slice(2);
+      params.callback = cb;
+      const qs = Object.keys(params).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`).join("&");
+      const s = document.createElement("script");
+      s.src = `${GAS_URL}?${qs}`;
+      window[cb] = (data) => {
+        try { resolve(data); } finally {
+          delete window[cb];
+          s.remove();
+        }
+      };
+      s.onerror = () => {
+        try { resolve({ ok:false, error:"network" }); } finally {
+          delete window[cb];
+          s.remove();
+        }
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  // ====== STATE ======
+  let lastState = null;
+  let autoTimer = null;
+
+  async function fetchState() {
+    const data = await jsonp({ op: "state" });
+    if (!data || data.ok === false) return;
+    lastState = data;
+    renderState(data);
+    // Load history lazily when the tab is opened; or refresh occasionally
+  }
+
+  async function fetchHistory(limit = 50) {
+    const data = await jsonp({ op: "history", limit });
+    if (!Array.isArray(data)) return;
+    renderHistory(data);
+  }
+
+  // ====== COMMANDS (go via GAS; ESP polls & executes) ======
+  async function sendCommand(type, extra = {}) {
+    const params = { op: "cmd", type, device: DEVICE_ID, ...extra };
+    const res = await jsonp(params);
+    return res && res.ok;
+  }
+
+  // ====== RENDER ======
+  function renderState(s) {
+    // ESP status
+    const espStatus = document.getElementById("espStatus");
+    if (s.esp_online) {
+      espStatus.className = "pill ok";
+      espStatus.textContent = "Device: Online";
+    } else {
+      espStatus.className = "pill danger";
+      espStatus.textContent = "Device: Offline";
+    }
+
+    // Now Servicing card
+    const sc = document.getElementById("servicingCard");
+    sc.innerHTML = "";
+    if (s.servicing) {
+      const { position, phone, name } = s.servicing;
+      sc.appendChild(el("div", { class: "stat" }, [
+        el("div", { class: "big-num mono" }, `#${position}`),
+        el("div", {}, [
+          el("div", { class: "muted" }, "Patient Number"),
+          el("div", { class: "mono" }, phone ? `📞 ${phone}` : "No phone")
+        ])
+      ]));
+      // name entry
+      sc.appendChild(el("div", { class: "row", style: "margin-top:12px;" }, [
+        el("input", { id:"nameInput", class:"input grow", placeholder:"Enter patient name…", value: (name||"") }),
+        el("button", { id:"btnSaveName", class:"btn" }, "💾 Save Name")
+      ]));
+      document.getElementById("btnSaveName").onclick = async () => {
+        const val = document.getElementById("nameInput").value.trim();
+        if (!val) { toast("Enter a name first"); return; }
+        const ok = await sendCommand("SET_NAME", { name: val });
+        if (ok) { toast("Name saved"); await fetchState(); }
+        else toast("Failed to save");
+      };
+    } else {
+      sc.appendChild(el("div", { class: "muted" }, "No patient being serviced."));
+    }
+
+    // Next in Line (right column)
+    const nextList = document.getElementById("nextList");
+    nextList.innerHTML = "";
+    if (s.waiting && s.waiting.length) {
+      s.waiting.slice(0, 5).forEach(w => {
+        nextList.appendChild(el("div", { class: "stat" }, [
+          el("div", { class:"big-num mono", style:"font-size:1.8rem;" }, `#${w.position}`),
+          el("div", { class:"muted" }, "Waiting")
+        ]));
+      });
+    } else {
+      nextList.appendChild(el("div", { class:"muted" }, "No one is waiting."));
+    }
+
+    // Waiting tab table
+    const tb = document.getElementById("waitingTable");
+    tb.innerHTML = "";
+    if (s.waiting && s.waiting.length) {
+      s.waiting.forEach(w => {
+        const tr = document.createElement("tr");
+        tr.appendChild(td(`#${w.position}`, "mono"));
+        tr.appendChild(td("waiting", "muted"));
+        tb.appendChild(tr);
+      });
+    } else {
+      const tr = document.createElement("tr");
+      tr.appendChild(td("No waiting patients.", "muted", { colspan:2 }));
+      tb.appendChild(tr);
+    }
+
+    // Counts, timestamp
+    document.getElementById("waitingCount").textContent = (s.counts && s.counts.waiting) || 0;
+    document.getElementById("lastUpdated").textContent = new Date().toLocaleTimeString();
+  }
+
+  function renderHistory(rows) {
+    const tbody = document.getElementById("historyTable");
+    tbody.innerHTML = "";
+    if (!rows.length) {
+      const tr = document.createElement("tr");
+      tr.appendChild(td("No history yet.", "muted", { colspan:4 }));
+      tbody.appendChild(tr);
+      return;
+    }
+    rows.slice(-100).forEach(r => {
+      const tr = document.createElement("tr");
+      tr.appendChild(td(formatTime(r.timestamp)));
+      tr.appendChild(td("#"+r.patientNumber, "mono"));
+      tr.appendChild(td(r.phone || "", "mono"));
+      tr.appendChild(td(r.name || "", "mono"));
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ====== HELPERS (DOM) ======
+  function el(tag, attrs={}, children=[]){
+    const n = document.createElement(tag);
+    for (const k in attrs){
+      if (k === "class") n.className = attrs[k];
+      else if (k === "style") n.setAttribute("style", attrs[k]);
+      else if (k.startsWith("on")) n.addEventListener(k.substring(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    (Array.isArray(children) ? children : [children]).forEach(c=>{
+      n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return n;
+  }
+  function td(text, cls="", extra={}) {
+    const n = document.createElement("td");
+    if (cls) n.className = cls;
+    if (extra.colspan) n.colSpan = extra.colspan;
+    n.textContent = text;
+    return n;
+  }
+  function formatTime(t){
+    try{ return new Date(t).toLocaleString(); }catch(e){ return String(t); }
+  }
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"), 1800);
+  }
+
+  // ====== EVENTS ======
+  document.getElementById("btnCall").onclick = async () => {
+    const btn = document.getElementById("btnCall");
+    btn.disabled = true;
+    const ok = await sendCommand("CALL");
+    if (ok) { toast("Calling next patient…"); await fetchState(); }
+    else toast("Failed to send command");
+    setTimeout(()=> btn.disabled = false, 1200);
+  };
+  document.getElementById("btnReset").onclick = async () => {
+    if (!confirm("Reset the entire queue? This cannot be undone.")) return;
+    const ok = await sendCommand("RESET");
+    if (ok) { toast("Queue reset requested"); await fetchState(); fetchHistory(); }
+    else toast("Failed to send RESET");
+  };
+  document.getElementById("btnRefresh").onclick = () => fetchState();
+
+  // Tabs
+  document.querySelectorAll(".tab").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      const id = btn.dataset.tab;
+      document.querySelectorAll(".tabs-content > section").forEach(s=>s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (id === "history") fetchHistory(80);
+    });
+  });
+
+  // ====== AUTO REFRESH ======
+  function startAuto(){
+    if (autoTimer) clearInterval(autoTimer);
+    autoTimer = setInterval(fetchState, AUTO_REFRESH_MS);
+  }
+
+  // Init
+  (function init(){
+    document.getElementById("year").textContent = new Date().getFullYear();
+    fetchState();
+    startAuto();
+  })();
+</script>
+</body>
+</html>
